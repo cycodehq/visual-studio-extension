@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+## [1.12.4] - 2026-11-30
+
+- Increase required CLI version to 3.28.3
 - Update extension icon to the new Cycode brand logo
 
 ## [1.12.3] - 2026-08-30
