@@ -3,11 +3,14 @@ name: Lint and build. Publish on tag/release creation
 on: [ push ]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   lint_build_publish:
     runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write # OIDC trusted publishing to the Visual Studio Marketplace
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -59,13 +62,30 @@ jobs:
           # We don't use a wildcard pattern here because the path hierarchy is preserved
           path: src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix
 
+      - name: Get Visual Studio Marketplace credential via OIDC
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
+        # Same exchange `vsce publish --oidc` does: GitHub OIDC token -> short-lived Marketplace credential.
+        # VsixPublisher has no OIDC flag, so we exchange it here and pass it as the personal access token.
+        run: |
+          $oidcUrl = "${env:ACTIONS_ID_TOKEN_REQUEST_URL}&audience=marketplace.visualstudio.com"
+          $oidcToken = (Invoke-RestMethod -Uri $oidcUrl -Headers @{ Authorization = "Bearer ${env:ACTIONS_ID_TOKEN_REQUEST_TOKEN}" }).value
+          $response = Invoke-RestMethod -Method Post `
+            -Uri "https://marketplace.visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1" `
+            -Headers @{ Authorization = "FederatedToken $oidcToken"; Accept = "application/json" } `
+            -ContentType "application/json" `
+            -Body (@{ publisherName = "cycode" } | ConvertTo-Json)
+          if (-not $response.credential) { throw "Marketplace OIDC token exchange returned no credential" }
+          Write-Output "::add-mask::$($response.credential)"
+          "VS_MARKETPLACE_TOKEN=$($response.credential)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to marketplace
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           $VsixPublisher = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $VsixPublisher = Join-Path $VsixPublisher "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
-          & $VsixPublisher login -personalAccessToken ${{ secrets.VSCODE_MARKETPLACE_TOKEN }} -publisherName cycode
+          & $VsixPublisher login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
           & $VsixPublisher publish -payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.17.0 to marketplace
@@ -74,7 +94,7 @@ jobs:
         run: |
           $VsixPublisher = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $VsixPublisher = Join-Path $VsixPublisher "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
-          & $VsixPublisher login -personalAccessToken ${{ secrets.VSCODE_MARKETPLACE_TOKEN }} -publisherName cycode
+          & $VsixPublisher login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
           & $VsixPublisher publish -payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to GitHub Release
