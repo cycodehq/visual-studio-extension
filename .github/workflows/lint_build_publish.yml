@@ -94,16 +94,14 @@ jobs:
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          & $env:VSIX_PUBLISHER login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
-          if ($LASTEXITCODE -ne 0) { throw "VsixPublisher login failed with exit code $LASTEXITCODE" }
+          & .github/scripts/Invoke-VsixPublisherLogin.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN -PublisherName cycode
           & $env:VSIX_PUBLISHER publish -payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.17.0 to marketplace
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          & $env:VSIX_PUBLISHER login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
-          if ($LASTEXITCODE -ne 0) { throw "VsixPublisher login failed with exit code $LASTEXITCODE" }
+          & .github/scripts/Invoke-VsixPublisherLogin.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN -PublisherName cycode
           & $env:VSIX_PUBLISHER publish -payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to GitHub Release
