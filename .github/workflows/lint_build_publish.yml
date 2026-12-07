@@ -62,6 +62,18 @@ jobs:
           # We don't use a wildcard pattern here because the path hierarchy is preserved
           path: src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix
 
+      - name: Install VsixPublisher
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
+        # The VsixPublisher bundled with Visual Studio 2026 (v18, now on windows-latest) fails to log in:
+        # it ships Microsoft.Identity.Client 4.87 but references 4.85.2. Use the pinned, self-contained
+        # VS 2022 VSSDK build tools package instead of whatever the runner image has installed.
+        run: |
+          nuget install Microsoft.VSSDK.BuildTools -Version 17.14.2142 -OutputDirectory "$env:RUNNER_TEMP\vssdk" -ExcludeVersion -NonInteractive
+          $VsixPublisher = "$env:RUNNER_TEMP\vssdk\Microsoft.VSSDK.BuildTools\tools\vssdk\bin\VsixPublisher.exe"
+          if (-not (Test-Path $VsixPublisher)) { throw "VsixPublisher.exe not found at $VsixPublisher" }
+          "VSIX_PUBLISHER=$VsixPublisher" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Get Visual Studio Marketplace credential via OIDC
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -83,19 +95,17 @@ jobs:
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          $VsixPublisher = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-          $VsixPublisher = Join-Path $VsixPublisher "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
-          & $VsixPublisher login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
-          & $VsixPublisher publish -payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
+          & $env:VSIX_PUBLISHER login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
+          if ($LASTEXITCODE -ne 0) { throw "VsixPublisher login failed with exit code $LASTEXITCODE" }
+          & $env:VSIX_PUBLISHER publish -payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.17.0 to marketplace
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          $VsixPublisher = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-          $VsixPublisher = Join-Path $VsixPublisher "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
-          & $VsixPublisher login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
-          & $VsixPublisher publish -payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
+          & $env:VSIX_PUBLISHER login -personalAccessToken "$env:VS_MARKETPLACE_TOKEN" -publisherName cycode
+          if ($LASTEXITCODE -ne 0) { throw "VsixPublisher login failed with exit code $LASTEXITCODE" }
+          & $env:VSIX_PUBLISHER publish -payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to GitHub Release
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
