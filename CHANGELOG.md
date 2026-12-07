@@ -4,12 +4,11 @@
 
 ## [Unreleased]
 
-- Update the tool window icon to the new Cycode brand logo
+## [1.13.0] - 2026-12-07
 
-## [1.12.4] - 2026-11-30
-
+- Add support for Visual Studio 2026
 - Increase required CLI version to 3.28.3
-- Update extension icon to the new Cycode brand logo
+- Update extension and tool window icons to the new Cycode brand logo
 
 ## [1.12.3] - 2026-08-30
 
@@ -129,6 +128,8 @@
 
 The first public release of the extension.
 
+[1.13.0]: https://github.com/cycodehq/visual-studio-extension/releases/tag/v1.13.0
+
 [1.12.0]: https://github.com/cycodehq/visual-studio-extension/releases/tag/v1.12.0
 
 [1.11.2]: https://github.com/cycodehq/visual-studio-extension/releases/tag/v1.11.2
@@ -175,4 +176,4 @@ The first public release of the extension.
 
 [1.0.0]: https://github.com/cycodehq/visual-studio-extension/releases/tag/v1.0.0
 
-[Unreleased]: https://github.com/cycodehq/visual-studio-extension/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/cycodehq/visual-studio-extension/compare/v1.13.0...HEAD
