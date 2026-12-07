@@ -64,6 +64,15 @@ jobs:
           # We don't use a wildcard pattern here because the path hierarchy is preserved
           path: src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix
 
+      - name: Check Marketplace versions
+        # Runs on every push so the VSIX version lookup used by the publish steps is exercised before a release.
+        run: |
+          foreach ($Vs in '14.0-16.0', '17.0') {
+            & .github/scripts/Publish-VsixToMarketplace.ps1 -DryRun `
+              -Payload "src/extension/Cycode.VisualStudio.Extension.$Vs/bin/Release/Cycode.VisualStudio.Extension.$Vs.vsix" `
+              -PublishManifest "src/extension/Cycode.VisualStudio.Extension.$Vs/publishManifest.json"
+          }
+
       - name: Locate VsixPublisher
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -94,15 +103,17 @@ jobs:
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          & .github/scripts/Invoke-VsixPublisherLogin.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN -PublisherName cycode
-          & $env:VSIX_PUBLISHER publish -payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
+          & .github/scripts/Publish-VsixToMarketplace.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN `
+            -Payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" `
+            -PublishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.17.0 to marketplace
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          & .github/scripts/Invoke-VsixPublisherLogin.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN -PublisherName cycode
-          & $env:VSIX_PUBLISHER publish -payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" -publishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
+          & .github/scripts/Publish-VsixToMarketplace.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN `
+            -Payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" `
+            -PublishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to GitHub Release
         # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
