@@ -6,10 +6,13 @@ permissions:
   contents: read
 
 jobs:
-  lint_build:
-    # The windows-2022 image's Visual Studio 2022 update (17.14.37930) breaks CreatePkgDef for the 14.0-16.0
-    # project ("No Visual Studio registration attribute found in this assembly"), so we build on the VS 2026 image.
-    runs-on: windows-2025-vs2026
+  lint_build_publish:
+    # Pinned: the VsixPublisher bundled with Visual Studio 2026 (windows-latest) fails to log in
+    # (it ships Microsoft.Identity.Client 4.87 but references 4.85.2). The VS 2022 one works.
+    runs-on: windows-2025
+    permissions:
+      contents: write
+      id-token: write # OIDC trusted publishing to the Visual Studio Marketplace
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -70,33 +73,9 @@ jobs:
               -PublishManifest "src/extension/Cycode.VisualStudio.Extension.$Vs/publishManifest.json"
           }
 
-  publish:
-    # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: lint_build
-    # Pinned: the VsixPublisher bundled with Visual Studio 2026 fails to log in
-    # (it ships Microsoft.Identity.Client 4.87 but references 4.85.2). The VS 2022 one works.
-    runs-on: windows-2022
-    permissions:
-      contents: write
-      id-token: write # OIDC trusted publishing to the Visual Studio Marketplace
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Download Cycode.VisualStudio.Extension.14.0-16.0 artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: Cycode.VisualStudio.Extension.14.0-16.0
-          path: src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release
-
-      - name: Download Cycode.VisualStudio.Extension.17.0 artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: Cycode.VisualStudio.Extension.17.0
-          path: src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release
-
       - name: Locate VsixPublisher
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           $VsInstall = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $VsixPublisher = Join-Path $VsInstall "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
@@ -104,6 +83,8 @@ jobs:
           "VSIX_PUBLISHER=$VsixPublisher" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Get Visual Studio Marketplace credential via OIDC
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
         # Same exchange `vsce publish --oidc` does: GitHub OIDC token -> short-lived Marketplace credential.
         # VsixPublisher has no OIDC flag, so we exchange it here and pass it as the personal access token.
         run: |
@@ -119,18 +100,24 @@ jobs:
           "VS_MARKETPLACE_TOKEN=$($response.credential)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to marketplace
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           & .github/scripts/Publish-VsixToMarketplace.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN `
             -Payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" `
             -PublishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.17.0 to marketplace
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           & .github/scripts/Publish-VsixToMarketplace.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN `
             -Payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" `
             -PublishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
 
       - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to GitHub Release
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: svenstaro/upload-release-action@v2
         with:
           file: src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix
@@ -138,6 +125,8 @@ jobs:
           overwrite: true
 
       - name: Publish Cycode.VisualStudio.Extension.17.0 to GitHub Release
+        # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: svenstaro/upload-release-action@v2
         with:
           file: src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix
@@ -145,7 +134,7 @@ jobs:
           overwrite: true
 
   vsix_install_smoke_test:
-    needs: lint_build
+    needs: lint_build_publish
     strategy:
       matrix:
         include:
