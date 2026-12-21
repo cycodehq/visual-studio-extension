@@ -66,7 +66,7 @@
     <Reference Include="Microsoft.VisualStudio.Text.UI.Wpf"/>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Community.VisualStudio.Toolkit.14" Version="14.0.507"/>
+    <PackageReference Include="Community.VisualStudio.Toolkit.15" Version="15.0.507"/>
     <PackageReference Include="Community.VisualStudio.VSCT" Version="16.0.29.6"/>
     <PackageReference Include="MdXaml" Version="1.27.0"/>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0"/>
