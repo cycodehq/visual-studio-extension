@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-21
+
+- Increase required CLI version to 3.29.1
+
 ## [1.13.0] - 2026-12-07
 
 - Add support for Visual Studio 2026
