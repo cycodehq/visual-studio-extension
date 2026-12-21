@@ -9,7 +9,7 @@ jobs:
   lint_build_publish:
     # Pinned: the VsixPublisher bundled with Visual Studio 2026 (windows-latest) fails to log in
     # (it ships Microsoft.Identity.Client 4.87 but references 4.85.2). The VS 2022 one works.
-    runs-on: windows-2022
+    runs-on: windows-2025
     permissions:
       contents: write
       id-token: write # OIDC trusted publishing to the Visual Studio Marketplace
