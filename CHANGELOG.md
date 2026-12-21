@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-## [1.13.1] - 2026-12-21
+## [1.14.0] - 2026-12-21
 
 - Increase required CLI version to 3.29.1
 - Drop Visual Studio 2015 support (end of life); the 14.0-16.0 package now supports Visual Studio 2017 and 2019
