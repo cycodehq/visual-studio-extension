@@ -74,6 +74,16 @@ jobs:
     # it runs on tag creation only which starts with 'v' (e.g., v1.0.0)
     if: startsWith(github.ref, 'refs/tags/v')
     needs: lint_build
+    strategy:
+      # One package failing to publish must not stop the other one.
+      fail-fast: false
+      # One at a time: both upload to the same GitHub release, which the first upload creates if it's missing.
+      max-parallel: 1
+      matrix:
+        package:
+          - Cycode.VisualStudio.Extension.14.0-16.0
+          - Cycode.VisualStudio.Extension.17.0
+    name: Publish ${{ matrix.package }}
     # Pinned: the VsixPublisher bundled with Visual Studio 2026 fails to log in
     # (it ships Microsoft.Identity.Client 4.87 but references 4.85.2). The VS 2022 one works.
     runs-on: windows-2022
@@ -84,17 +94,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Download Cycode.VisualStudio.Extension.14.0-16.0 artifact
+      - name: Download ${{ matrix.package }} artifact
         uses: actions/download-artifact@v8
         with:
-          name: Cycode.VisualStudio.Extension.14.0-16.0
-          path: src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release
-
-      - name: Download Cycode.VisualStudio.Extension.17.0 artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: Cycode.VisualStudio.Extension.17.0
-          path: src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release
+          name: ${{ matrix.package }}
+          path: src/extension/${{ matrix.package }}/bin/Release
 
       - name: Locate VsixPublisher
         run: |
@@ -118,29 +122,16 @@ jobs:
           Write-Output "::add-mask::$($response.credential)"
           "VS_MARKETPLACE_TOKEN=$($response.credential)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to marketplace
+      - name: Publish ${{ matrix.package }} to marketplace
         run: |
           & .github/scripts/Publish-VsixToMarketplace.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN `
-            -Payload "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix" `
-            -PublishManifest "src/extension/Cycode.VisualStudio.Extension.14.0-16.0/publishManifest.json"
+            -Payload "src/extension/${{ matrix.package }}/bin/Release/${{ matrix.package }}.vsix" `
+            -PublishManifest "src/extension/${{ matrix.package }}/publishManifest.json"
 
-      - name: Publish Cycode.VisualStudio.Extension.17.0 to marketplace
-        run: |
-          & .github/scripts/Publish-VsixToMarketplace.ps1 -VsixPublisher $env:VSIX_PUBLISHER -PersonalAccessToken $env:VS_MARKETPLACE_TOKEN `
-            -Payload "src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix" `
-            -PublishManifest "src/extension/Cycode.VisualStudio.Extension.17.0/publishManifest.json"
-
-      - name: Publish Cycode.VisualStudio.Extension.14.0-16.0 to GitHub Release
+      - name: Publish ${{ matrix.package }} to GitHub Release
         uses: svenstaro/upload-release-action@v2
         with:
-          file: src/extension/Cycode.VisualStudio.Extension.14.0-16.0/bin/Release/Cycode.VisualStudio.Extension.14.0-16.0.vsix
-          tag: ${{ github.ref }}
-          overwrite: true
-
-      - name: Publish Cycode.VisualStudio.Extension.17.0 to GitHub Release
-        uses: svenstaro/upload-release-action@v2
-        with:
-          file: src/extension/Cycode.VisualStudio.Extension.17.0/bin/Release/Cycode.VisualStudio.Extension.17.0.vsix
+          file: src/extension/${{ matrix.package }}/bin/Release/${{ matrix.package }}.vsix
           tag: ${{ github.ref }}
           overwrite: true
 
