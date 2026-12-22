@@ -1,13 +1,29 @@
 # Cycode Visual Studio Extension
 
-The Cycode Visual Studio Extension is an extension for versions 2015, 2017, 2019, 2022, and 2026 that helps users to adopt a shift-left strategy, by enabling code scanning early in the development lifecycle, which could significantly help businesses avoid costly repairs and potential complications down the line.
+The Cycode Visual Studio Extension is an extension for versions 2017, 2019, 2022, and 2026 that helps users to adopt a shift-left strategy, by enabling code scanning early in the development lifecycle, which could significantly help businesses avoid costly repairs and potential complications down the line.
 
 ## Features
 
-Cycode Visual Studio Extension scans your code for the following:
+Cycode VS Code Extension scans your code for exposed secrets, passwords, tokens, keys, and other credentials, as well as
+open-source packages' vulnerabilities. The extension provides functionalities such as:
 
-* Exposed secrets, passwords, tokens, keys, and other credentials.
-* More Cycode platform features coming soon!
+- A tree view, broken down by:
+    - Scanning categories: 
+      - Hardcoded Secrets
+      - Open-source Threats (SCA)
+      - Infrastructure as Code (IaC)
+      - Code Security (SAST)
+    - Files
+- Cycode console features a "View Problem" card that enables in-depth violation analysis with remediation
+  recommendations.
+- Company’s Custom Remediation Guidelines - If your company has set custom remediation guidelines via the Cycode portal, you'll see a field for "Company Guidelines" that contains those guidelines.
+- Running a new scan from your IDE even before committing the code.
+- Triggering a scan automatically whenever a file is saved.
+- Highlighting vulnerable code in the editor - syntax highlighting for Cycode-specific code and configuration files,
+  making it easy for users to identify and work with these files in their projects.
+- Removing a detected secret or ignoring it by secret value, rule (type) or by path.
+- Upgrading and fixing vulnerable packages following Cycode's remediation guidelines.
+
 
 ## Installation
 
@@ -19,7 +35,7 @@ You can install the extension directly from the IDE. Go to:
 
 In the search enter **"Cycode"** and click Install.
 
-Alternatively, you can install the extension from the extension page: [Visual Studio 2015-2019](https://marketplace.visualstudio.com/items?itemName=cycode.cycode-14-16), [Visual Studio 2022-2026](https://marketplace.visualstudio.com/items?itemName=cycode.cycode-17).
+Alternatively, you can install the extension from the extension page: [Visual Studio 2017-2019](https://marketplace.visualstudio.com/items?itemName=cycode.cycode-14-16), [Visual Studio 2022-2026](https://marketplace.visualstudio.com/items?itemName=cycode.cycode-17).
 
 After installation, you can go to  **Extensions > Cycode > Open Tool Window** or **View > Other Windows > Cycode**.
 
